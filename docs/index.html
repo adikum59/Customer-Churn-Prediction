@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ChurnSense — Customer Churn Prediction</title>
+  <meta name="description" content="Predict which telecom customers are about to leave, see why, and what will keep them. A Gradient Boosting model running entirely in your browser." />
+  <meta name="theme-color" content="#060608" />
+  <meta property="og:title" content="ChurnSense — Customer Churn Prediction" />
+  <meta property="og:description" content="Know who's leaving. Before they do. Interactive machine-learning churn predictor." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c6cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M8 20l5-5 4 3 7-8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () { try { var t = localStorage.getItem("cs-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {} })();
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=3" />
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c6cff" /><stop offset="1" stop-color="#22d3ee" /></linearGradient>
+      <linearGradient id="rocGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c6cff" stop-opacity=".35" /><stop offset="1" stop-color="#7c6cff" stop-opacity="0" /></linearGradient>
+    </defs>
+  </svg>
+
+  <!-- ================= NAV ================= -->
+  <header class="nav" id="nav">
+    <a class="brand" href="#/" aria-label="ChurnSense home">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 3 7-8" /></svg></span>
+      <span class="bname">ChurnSense</span>
+    </a>
+    <nav class="tabs" id="tabs" aria-label="Pages">
+      <span class="tab-pill" id="tab-pill"></span>
+      <a class="tab" href="#/" data-route="home"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>Home</a>
+      <a class="tab" href="#/insights" data-route="insights"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>Insights</a>
+      <a class="tab" href="#/predict" data-route="predict"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z" /></svg>Predict</a>
+      <a class="tab" href="#/batch" data-route="batch"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>Batch</a>
+      <a class="tab" href="#/model" data-route="model"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></svg>Model</a>
+      <a class="tab" href="#/about" data-route="about"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></svg>About</a>
+    </nav>
+    <button class="icon-btn" id="theme-btn" aria-label="Toggle light and dark theme">
+      <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></svg>
+      <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <!-- ================= HOME ================= -->
+    <section class="view" id="view-home" data-view="home">
+      <div class="hero" id="hero">
+        <div class="aurora"><span></span><span></span><span></span></div>
+        <canvas id="hero-canvas" aria-hidden="true"></canvas>
+        <div class="hero-inner" id="hero-inner">
+          <span class="eyebrow"><span class="dot"></span>Machine-learning churn prediction · runs in your browser</span>
+          <h1>
+            <span class="line"><span style="--d:.15s">Know who's leaving.</span></span>
+            <span class="line"><span class="grad-text" style="--d:.32s">Before they do.</span></span>
+          </h1>
+          <p class="hero-sub">ChurnSense reads 19 signals about a telecom customer and predicts, in milliseconds, how likely they are to leave — then shows why, and what would make them stay.</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#/predict">Predict a customer <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+            <a class="btn btn-ghost" href="#/insights">Explore the data</a>
+          </div>
+        </div>
+        <div class="scroll-cue" aria-hidden="true"></div>
+      </div>
+
+      <div class="wrap stat-strip">
+        <div class="grid g4" id="home-kpis"></div>
+      </div>
+
+      <div class="wrap statement">
+        <p id="statement"></p>
+      </div>
+
+      <!-- scrollytelling -->
+      <div class="wrap story" id="story">
+        <div class="story-grid">
+          <div class="story-steps" id="story-steps"></div>
+          <div class="story-sticky"><div class="story-stage" id="story-stage"></div></div>
+        </div>
+      </div>
+
+      <!-- pinned horizontal scroll -->
+      <div class="hscroll" id="hscroll">
+        <div class="hscroll-sticky">
+          <div class="wrap hscroll-head">
+            <h2 class="section-title" data-reveal>From raw data to a <span class="grad-text">decision.</span></h2>
+            <p class="section-sub" data-reveal style="--d:.1s">Six steps turn a spreadsheet of customers into a retention plan.</p>
+          </div>
+          <div class="hscroll-track" id="hscroll-track"></div>
+        </div>
+      </div>
+
+      <div class="wrap cta-block">
+        <h2 data-reveal>See it work on<br /><span class="grad-text">a real customer.</span></h2>
+        <p class="section-sub" data-reveal style="--d:.1s; margin: 0 auto 30px">Change contract, tenure or services and watch the prediction react instantly.</p>
+        <div data-reveal style="--d:.2s; display:flex; gap:12px; justify-content:center; flex-wrap:wrap">
+          <a class="btn btn-primary" href="#/predict">Open the predictor <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+          <a class="btn btn-ghost" href="#/batch">Score a CSV file</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= INSIGHTS ================= -->
+    <section class="view" id="view-insights" data-view="insights">
+      <div class="wrap">
+        <div class="page-head">
+          <span class="eyebrow" data-reveal>Insights</span>
+          <h1 data-reveal style="--d:.05s">Where churn <span class="warm-text">really</span> comes from.</h1>
+          <p data-reveal style="--d:.1s">Every chart on this page updates live as you filter. Bars show the share of customers who left; the thin line marks the average for the current selection.</p>
+        </div>
+        <div class="filterbar" id="filterbar"></div>
+        <div class="grid g5" id="ins-kpis"></div>
+        <div class="findings" id="ins-findings"></div>
+        <div class="grid g2 chart-grid">
+          <div class="card glow" data-reveal><h3>Contract type</h3><p class="card-sub">Churn rate by contract length</p><div id="c-contract"></div></div>
+          <div class="card glow" data-reveal style="--d:.08s"><h3>Tenure</h3><p class="card-sub">Churn rate by months with the company</p><div id="c-tenure"></div></div>
+          <div class="card glow" data-reveal><h3>Payment method</h3><p class="card-sub">Churn rate by how the customer pays</p><div id="c-payment"></div></div>
+          <div class="card glow" data-reveal style="--d:.08s"><h3>Internet service</h3><p class="card-sub">Churn rate by connection type</p><div id="c-internet"></div></div>
+          <div class="card glow" data-reveal><h3>Add-on services</h3><p class="card-sub">Churn rate by number of extra services (security, backup, protection, support, TV, movies)</p><div id="c-addons"></div></div>
+          <div class="card glow" data-reveal style="--d:.08s"><h3>Monthly charges</h3><p class="card-sub">Share of each group by monthly bill — customers who left pay more</p><div id="c-charges"></div></div>
+          <div class="card glow" data-reveal><h3>Contract × tenure</h3><p class="card-sub">Churn rate for every combination — darker is worse</p><div id="c-heat"></div></div>
+          <div class="card glow" data-reveal style="--d:.08s"><h3>Who the customer is</h3><p class="card-sub">Churn rate: “Yes” vs “No” for each trait</p><div id="c-demo"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PREDICT ================= -->
+    <section class="view" id="view-predict" data-view="predict">
+      <div class="wrap">
+        <div class="page-head">
+          <span class="eyebrow" data-reveal><span class="dot"></span>Live prediction</span>
+          <h1 data-reveal style="--d:.05s">Predict a customer.</h1>
+          <p data-reveal style="--d:.1s">Pick a sample customer or describe your own. The model re-scores on every change — no button to press.</p>
+        </div>
+        <div class="presets" id="presets" data-reveal style="--d:.15s"></div>
+        <div class="mini-result" id="mini-result"><span class="muted">Churn risk</span><b id="m-num">–</b><span class="m-bar"><i id="m-bar"></i></span><span class="pill" id="m-pill"></span></div>
+        <div class="predict-layout">
+          <div id="form-col"></div>
+          <aside class="result card" id="result" data-reveal="right" style="--d:.2s"></aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= BATCH ================= -->
+    <section class="view" id="view-batch" data-view="batch">
+      <div class="wrap">
+        <div class="page-head">
+          <span class="eyebrow" data-reveal>Batch scoring</span>
+          <h1 data-reveal style="--d:.05s">Score a whole customer list.</h1>
+          <p data-reveal style="--d:.1s">Drop a CSV and every customer gets a churn probability and risk level. Your file never leaves this browser.</p>
+        </div>
+        <label class="drop" id="drop" data-reveal="zoom" style="--d:.12s">
+          <input type="file" id="file" accept=".csv,text/csv" hidden />
+          <div class="d-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" /></svg></div>
+          <h3>Drop your CSV here</h3>
+          <p>or click to choose a file · needs the same 19 columns as the template</p>
+          <div class="drop-actions">
+            <button class="btn btn-ghost btn-sm" type="button" id="btn-template">Download template</button>
+            <button class="btn btn-primary btn-sm" type="button" id="btn-sample">Try 250 sample customers</button>
+          </div>
+        </label>
+        <div id="batch-alerts"></div>
+        <div class="batch-results" id="batch-results">
+          <div class="grid g4" id="batch-kpis"></div>
+          <div class="grid g2 mt chart-grid">
+            <div class="card"><h3>Risk mix</h3><p class="card-sub">Customers in each risk level</p><div id="b-mix"></div></div>
+            <div class="card"><h3>Probability spread</h3><p class="card-sub">How many customers fall in each churn-probability band</p><div id="b-hist"></div></div>
+          </div>
+          <div class="card mt">
+            <div class="table-tools">
+              <h3 style="margin:0 auto 0 0">Scored customers</h3>
+              <input class="text-input" id="b-search" placeholder="Search any value…" />
+              <div class="chipset" id="b-chips"></div>
+              <button class="btn btn-primary btn-sm" id="btn-download">Download results</button>
+            </div>
+            <div class="table-scroll"><table id="b-table"></table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MODEL ================= -->
+    <section class="view" id="view-model" data-view="model">
+      <div class="wrap">
+        <div class="page-head">
+          <span class="eyebrow" data-reveal>Model performance</span>
+          <h1 data-reveal style="--d:.05s">How good is the model?</h1>
+          <p data-reveal style="--d:.1s">Scores come from 1,407 customers the model never saw during training (a stratified 20% hold-out set).</p>
+        </div>
+        <div class="grid g5" id="metric-rings"></div>
+        <div class="card mt" data-reveal>
+          <h3>Decision threshold explorer</h3>
+          <p class="card-sub">A customer is flagged as “will churn” when the probability is above the threshold. Drag to see the trade-off between catching churners and false alarms.</p>
+          <div class="thr-layout">
+            <div>
+              <div class="thr-value" id="thr-value">0.50</div>
+              <input type="range" id="thr" min="0.05" max="0.95" step="0.01" value="0.5" aria-label="Decision threshold" />
+              <div class="thr-metrics" id="thr-metrics"></div>
+              <div class="callout" id="thr-callout"></div>
+            </div>
+            <div class="cm" id="cm"></div>
+          </div>
+        </div>
+        <div class="grid g2 mt chart-grid">
+          <div class="card" data-reveal><h3>ROC curve</h3><p class="card-sub">True-positive vs false-positive rate across all thresholds · dot = current threshold</p><div id="roc"></div></div>
+          <div class="card" data-reveal style="--d:.08s"><h3>What the model looks at</h3><p class="card-sub">Feature importance, one-hot columns grouped back to the original field</p><div id="importance"></div></div>
+        </div>
+        <div class="card mt" data-reveal>
+          <h3>Model card</h3>
+          <p class="card-sub">Training set-up</p>
+          <div class="grid g2" id="model-specs" style="gap:0 40px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ABOUT ================= -->
+    <section class="view" id="view-about" data-view="about">
+      <div class="wrap">
+        <div class="page-head">
+          <span class="eyebrow" data-reveal>About the project</span>
+          <h1 data-reveal style="--d:.05s">Keeping a customer is cheaper<br />than <span class="grad-text">finding a new one.</span></h1>
+          <p data-reveal style="--d:.1s">ChurnSense is a machine-learning project that predicts customer churn for a telecom company and turns the prediction into concrete retention actions.</p>
+        </div>
+        <div class="grid g2 chart-grid">
+          <div class="card prose" data-reveal>
+            <h3>The problem</h3>
+            <p class="card-sub">Why churn prediction matters</p>
+            <p>In subscription businesses, a lost customer takes all their future revenue with them, and winning a new one costs several times more than keeping an existing one. Companies usually notice churn only after the customer has gone.</p>
+            <p>This project predicts churn <em>before</em> it happens, so the retention team can focus on the customers who are most likely to leave.</p>
+          </div>
+          <div class="card prose" data-reveal style="--d:.08s">
+            <h3>Objectives</h3>
+            <p class="card-sub">What the system does</p>
+            <ul>
+              <li>Find the patterns behind churn in 7,032 real customer records</li>
+              <li>Train a classifier that estimates each customer's churn probability</li>
+              <li>Explain each prediction and suggest the actions that lower the risk</li>
+              <li>Score whole customer lists from a CSV file</li>
+              <li>Make all of it usable by non-technical staff in a browser</li>
+            </ul>
+          </div>
+        </div>
+        <div class="section">
+          <h2 class="section-title" data-reveal style="font-size:clamp(26px,3.2vw,38px)">How it works</h2>
+          <div class="flow" data-reveal>
+            <div class="flow-step"><h4>Data</h4><p>IBM Telco dataset, 7,043 rows → 7,032 after removing missing charges.</p></div>
+            <div class="flow-step"><h4>EDA</h4><p>Churn rates by contract, tenure, services and billing (EDA notebook).</p></div>
+            <div class="flow-step"><h4>Encoding</h4><p>One-hot encoding of 16 categorical fields → 30 model features, then standard scaling.</p></div>
+            <div class="flow-step"><h4>Training</h4><p>Gradient Boosting, 100 trees of depth 3, stratified 80 / 20 split.</p></div>
+            <div class="flow-step"><h4>Deployment</h4><p>The trained trees are exported to JavaScript, so predictions run in the browser.</p></div>
+          </div>
+        </div>
+        <div class="grid g2 chart-grid">
+          <div class="card" data-reveal>
+            <h3>Tech stack</h3>
+            <p class="card-sub">Tools used</p>
+            <div class="stack"><span>Python</span><span>pandas</span><span>NumPy</span><span>scikit-learn</span><span>Jupyter</span><span>Streamlit</span><span>Plotly</span><span>HTML · CSS · JavaScript</span><span>SVG charts</span><span>GitHub Pages</span></div>
+          </div>
+          <div class="card" data-reveal style="--d:.08s">
+            <h3>Dataset</h3>
+            <p class="card-sub">IBM Telco Customer Churn</p>
+            <div id="about-data"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>ChurnSense · Customer Churn Prediction · Gradient Boosting model, IBM Telco dataset</span>
+      <span class="foot-links">
+        <a href="https://github.com/adikum59/Customer-Churn-Prediction" target="_blank" rel="noopener">GitHub</a>
+        <a href="#/model">Model</a>
+        <a href="#/about">About</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="assets/model.js?v=3"></script>
+  <script src="assets/data.js?v=3"></script>
+  <script src="js/engine.js?v=3"></script>
+  <script src="js/core.js?v=3"></script>
+  <script src="js/home.js?v=3"></script>
+  <script src="js/insights.js?v=3"></script>
+  <script src="js/predict.js?v=3"></script>
+  <script src="js/batch.js?v=3"></script>
+  <script src="js/model.js?v=3"></script>
+  <script src="js/main.js?v=3"></script>
+</body>
+</html>

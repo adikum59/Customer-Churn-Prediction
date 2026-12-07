@@ -13,7 +13,21 @@ explains the main churn drivers and suggests retention actions.
 | F1 score (churn) | 59.0% |
 | ROC-AUC | 0.848 |
 
-## Features
+## Website (portfolio version) — `docs/`
+A fully animated, responsive single-page website that runs the **same trained model directly in the browser** (no server):
+the 100 Gradient Boosting trees and the scaler are exported to JavaScript, and predictions match scikit-learn to 1e-11.
+
+- **Home** – Apple-style scroll story: scroll-scrubbed text, sticky scrollytelling charts, pinned horizontal pipeline
+- **Insights** – live cross-filters (contract, internet, tenure, payment, senior) updating every chart, auto-generated findings
+- **Predict** – real-time scoring as you edit, risk gauge, churn risk over tenure, retention playbook (what-if actions), risk signals
+- **Batch** – drag-and-drop CSV scoring in the browser, risk mix, probability spread, sortable/searchable table, CSV download
+- **Model** – metric rings, live decision-threshold explorer with confusion matrix, ROC curve, grouped feature importance
+- Light / dark theme, view transitions between pages, mobile bottom tab bar, `prefers-reduced-motion` support
+
+Open `docs/index.html` directly, or publish it with **GitHub Pages** (Settings → Pages → Branch `main`, folder `/docs`).
+After retraining, run `python export_web_assets.py` to refresh `docs/assets/`.
+
+## Streamlit app features
 - **Overview** – KPIs, churn rate by contract, tenure, internet service and payment method, key insights
 - **Predict Churn** – full 19-field customer form, churn-probability gauge, risk level, risk factors and retention tips
 - **Batch Prediction** – upload a CSV, score every customer, download the results (template provided)
@@ -23,6 +37,8 @@ explains the main churn drivers and suggests retention actions.
 ## Project structure
 ```
 app.py                      Streamlit web app
+docs/                       Animated website (HTML/CSS/JS, model runs in the browser)
+export_web_assets.py        Exports the model + data to docs/assets/ for the website
 train_model.py              Re-trains the model (same steps as Model.ipynb) and writes the files below
 customer_churn_model.pkl    Trained Gradient Boosting model
 scaler.pkl                  StandardScaler fitted on the training data
